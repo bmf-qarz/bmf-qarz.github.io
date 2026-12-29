@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>BMF Qarz</title>
+<meta name="theme-color" content="#0e1621">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="BMF Qarz">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+  html,body{margin:0;height:100%;background:#0e1621;color:#fff;font-family:system-ui,sans-serif;overflow:hidden}
+  #app{position:fixed;inset:0;width:100%;height:100%;border:0;display:block;background:#0e1621}
+  #yuk{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#0e1621;transition:opacity .3s}
+  #yuk img{width:96px;height:96px;border-radius:22px}
+  #yuk p{margin:0;color:#8fa3b5;font-size:15px}
+  #xato{display:none;padding:24px;text-align:center}
+  #xato button{margin-top:14px;padding:10px 22px;border:0;border-radius:10px;background:#4fcf8f;color:#0e1621;font-size:16px;font-weight:600}
+</style>
+</head>
+<body>
+<div id="yuk"><img src="icon-192.png" alt=""><p>Юкланмоқда…</p>
+  <div id="xato">Интернет йўқ ёки илова очилмади.<br><button onclick="location.reload()">Қайта уриниш</button></div>
+</div>
+<iframe id="app" title="BMF Qarz" allow="clipboard-write"></iframe>
+<script>
+  // Google Apps Script илова манзили:
+  var MANZIL = "https://script.google.com/macros/s/AKfycbwUUiGvPdNtiY3_okTiYN9XXONz2CNq_UCA9a_KUB5idDn4sTB4AoNn1LwfFVVH1l5N7Q/exec";
+  var f = document.getElementById('app'), y = document.getElementById('yuk');
+  f.addEventListener('load', function(){ y.style.opacity = 0; setTimeout(function(){ y.style.display='none'; }, 300); });
+  f.src = MANZIL;
+  setTimeout(function(){ if (y.style.display !== 'none' && !navigator.onLine){ y.querySelector('p').style.display='none'; document.getElementById('xato').style.display='block'; } }, 8000);
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
