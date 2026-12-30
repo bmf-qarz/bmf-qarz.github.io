@@ -34,6 +34,34 @@
   f.addEventListener('load', function(){ y.style.opacity = 0; setTimeout(function(){ y.style.display='none'; }, 300); });
   f.src = MANZIL;
   setTimeout(function(){ if (y.style.display !== 'none' && !navigator.onLine){ y.querySelector('p').style.display='none'; document.getElementById('xato').style.display='block'; } }, 8000);
+
+  // Бармоқ изи: код шу телефонда ҳимояланган калит (WebAuthn PRF) билан шифрланиб сақланади, калит фақат бармоқ изидан кейин очилади.
+  var BN='bmf-qarz-biometrika',TZQ=new TextEncoder().encode('BMF Qarz kod v1'),KUT=false;
+  var BOR=(window.PublicKeyCredential&&PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable)?PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().catch(function(){return false}):Promise.resolve(false);
+  function BI(){try{return JSON.parse(localStorage.getItem(BN))}catch(e){return null}}
+function b64(b){return btoa(String.fromCharCode.apply(null,new Uint8Array(b)))}
+function u8(s){return Uint8Array.from(atob(s),function(c){return c.charCodeAt(0)})}
+function tas(n){return crypto.getRandomValues(new Uint8Array(n))}
+function natija(c){var p=c.getClientExtensionResults().prf;return p&&p.results&&p.results.first}
+function sora(id){return navigator.credentials.get({publicKey:{challenge:tas(32),allowCredentials:[{type:'public-key',id:id,transports:['internal']}],userVerification:'required',timeout:60000,extensions:{prf:{eval:{first:TZQ}}}}}).then(natija)}
+function kalit(x){return crypto.subtle.importKey('raw',x,'HKDF',false,['deriveKey']).then(function(k){return crypto.subtle.deriveKey({name:'HKDF',hash:'SHA-256',salt:new Uint8Array(32),info:TZQ},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])})}
+
+  async function yoq(pin){
+    var c=await navigator.credentials.create({publicKey:{challenge:tas(32),rp:{name:'BMF Qarz'},user:{id:new TextEncoder().encode('bmf-qarz'),name:'BMF Qarz',displayName:'BMF Qarz'},pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{authenticatorAttachment:'platform',residentKey:'required',userVerification:'required'},timeout:60000,extensions:{prf:{eval:{first:TZQ}}}}});
+    var x=natija(c)||await sora(c.rawId);if(!x)return 'Бу телефонда хавфсиз сақлаб бўлмади, код билан кираверинг';
+    var iv=tas(12),ct=await crypto.subtle.encrypt({name:'AES-GCM',iv:iv},await kalit(x),new TextEncoder().encode(pin));
+    localStorage.setItem(BN,JSON.stringify({id:b64(c.rawId),iv:b64(iv),ct:b64(ct)}));return 'Бармоқ изи ёқилди'}
+  async function och(){var b=BI(),x=await sora(u8(b.id));if(!x)throw 0;return new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:u8(b.iv)},await kalit(x),u8(b.ct)))}
+  function bizniki(w){try{for(var i=0;i<3&&w&&w!==window;i++){if(w===f.contentWindow)return true;w=w.parent}}catch(e){}return false}
+  window.addEventListener('message',async function(e){
+    if(!/^https:\/\/[a-z0-9-]+\.googleusercontent\.com$/.test(e.origin)||!bizniki(e.source)||!e.data||!e.data.bmf)return;
+    var t=e.data.bmf,ayt=function(o){e.source.postMessage(o,e.origin)},bor=await BOR,hol=function(x,yo){ayt({bmf:'holat',holat:!bor||yo?'yoq':BI()?'yoqilgan':'mumkin',xabar:x||''})};
+    if(t==='ochir'){localStorage.removeItem(BN);hol();return}
+    if(t==='qulf')hol();
+    if(!bor||KUT)return;
+    if(t==='yoq'&&/^\d{4,12}$/.test(e.data.pin)){KUT=true;try{var x=await yoq(e.data.pin);hol(x,!BI())}catch(z){console.warn(z);hol('Ёқилмади. Қайта босиб кўринг.')}finally{KUT=false}}
+    if((t==='qulf'||t==='och')&&BI()){KUT=true;try{ayt({bmf:'pin',pin:await och()})}catch(z){console.warn(z);if(t==='och')hol('Бармоқ изи ўқилмади. Қайта босинг ёки кодни ёзинг.')}finally{KUT=false}}
+  });
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 </script>
 </body>
